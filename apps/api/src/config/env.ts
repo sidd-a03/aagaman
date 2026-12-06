@@ -11,7 +11,9 @@ export const envSchema = z.object({
     DATABASE_URL: z.url(),
 
     BETTER_AUTH_URL: z.url(),
-    BETTER_AUTH_SECRET: z.string().min(32, 'must be at least 32 characters')
+    BETTER_AUTH_SECRET: z.string().min(32, 'must be at least 32 characters'),
+
+    KEEP_ALIVE_URL: z.preprocess((val) => (typeof val === 'string' && val.trim() === '' ? undefined : val), z.url().optional())
 })
 
 export type ENV = z.infer<typeof envSchema>

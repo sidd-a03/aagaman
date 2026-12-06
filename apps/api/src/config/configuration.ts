@@ -1,3 +1,4 @@
+import { url } from "inspector";
 import { validateEnv } from "./env.js";
 
 const configuration = () => {
@@ -14,6 +15,10 @@ const configuration = () => {
         auth: {
             url: env.BETTER_AUTH_URL,
             secret: env.BETTER_AUTH_SECRET
+        },
+
+        keepAlive: {
+            url: env.KEEP_ALIVE_URL
         }
     }
 }
