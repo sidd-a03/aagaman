@@ -1,8 +1,27 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module.js';
+import { NestExpressApplication } from '@nestjs/platform-express';
+import { ConfigService } from '@nestjs/config';
+import { AppConfig } from './config/configuration.js';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
-  await app.listen(process.env.PORT ?? 3000);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    routeConflictPolicy: { 
+      duplicate: 'error', 
+      shadow: 'warn' 
+    },
+  });
+
+  app.useSecurityHeaders();
+
+  const config = app.get<ConfigService<AppConfig, true>>(ConfigService);
+
+  const PORT = config.getOrThrow('port', { infer: true })
+
+  app.setGlobalPrefix('api')
+
+  app.enableShutdownHooks();
+
+  await app.listen(PORT);
 }
 await bootstrap();
