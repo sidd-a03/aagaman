@@ -6,6 +6,8 @@ import { auth } from './common/auth/auth.js';
 import { ConfigModule } from '@nestjs/config';
 import configuration from './config/configuration.js';
 import { PrismaModule } from './common/prisma/prisma.module.js';
+import { ScheduleModule } from '@nestjs/schedule';
+import { HealthModule } from './health/health.module.js';
 
 @Module({
   imports: [
@@ -17,8 +19,12 @@ import { PrismaModule } from './common/prisma/prisma.module.js';
     AuthModule.forRoot({
       auth
     }),
+
+    ScheduleModule.forRoot(),
     
     PrismaModule,
+    
+    HealthModule,
   ],
   controllers: [AppController],
   providers: [AppService],
