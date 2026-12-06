@@ -8,6 +8,8 @@ import configuration from './config/configuration.js';
 import { PrismaModule } from './common/prisma/prisma.module.js';
 import { ScheduleModule } from '@nestjs/schedule';
 import { HealthModule } from './health/health.module.js';
+import { APP_INTERCEPTOR } from '@nestjs/core';
+import { TransformInterceptor } from './common/transform.interceptor.js';
 
 @Module({
   imports: [
@@ -27,6 +29,12 @@ import { HealthModule } from './health/health.module.js';
     HealthModule,
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [
+    AppService,
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: TransformInterceptor,
+    },
+  ],
 })
 export class AppModule {}
