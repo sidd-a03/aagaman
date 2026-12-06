@@ -1,0 +1,23 @@
+services:
+  database:
+    image: postgres:18-alpine
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_USER=aagaman
+      - POSTGRES_PASSWORD=mysecretpassword
+      - POSTGRES_DB=aagaman_db
+    restart: on-failure
+    container_name: aagaman_container
+    volumes:
+      - aagaman_volume:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aagaman -d aagaman_db"]
+      interval: 1m30s
+      timeout: 30s
+      retries: 5
+      start_period: 30s
+
+volumes:
+  aagaman_volume:
+    name: aagaman_volume
