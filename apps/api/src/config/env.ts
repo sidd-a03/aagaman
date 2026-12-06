@@ -13,7 +13,13 @@ export const envSchema = z.object({
     BETTER_AUTH_URL: z.url(),
     BETTER_AUTH_SECRET: z.string().min(32, 'must be at least 32 characters'),
 
-    KEEP_ALIVE_URL: z.preprocess((val) => (typeof val === 'string' && val.trim() === '' ? undefined : val), z.url().optional())
+    KEEP_ALIVE_URL: z.preprocess((val) => (typeof val === 'string' && val.trim() === '' ? undefined : val), z.url().optional()),
+
+    GOOGLE_WEB_CLIENT_ID: required,
+    GOOGLE_CLIENT_SECRET: required,
+
+    PASSKEY_RP_ID: optional,
+    PASSKEY_ORIGINS: optional,
 })
 
 export type ENV = z.infer<typeof envSchema>
