@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Module, RawBody } from '@nestjs/common';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { AuthModule } from '@thallesp/nestjs-better-auth';
@@ -10,16 +10,18 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { HealthModule } from './health/health.module.js';
 import { APP_INTERCEPTOR } from '@nestjs/core';
 import { TransformInterceptor } from './common/transform.interceptor.js';
+import { validateEnv } from './config/env.js';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
+      validate: validateEnv,
       load: [configuration],
     }),
     
     AuthModule.forRoot({
-      auth
+      auth,
     }),
 
     ScheduleModule.forRoot(),
