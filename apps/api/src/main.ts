@@ -6,6 +6,7 @@ import { AppConfig } from './config/configuration.js';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    bodyParser: false,
     routeConflictPolicy: { 
       duplicate: 'error', 
       shadow: 'warn' 
@@ -18,7 +19,7 @@ async function bootstrap() {
 
   const PORT = config.getOrThrow('port', { infer: true })
 
-  app.setGlobalPrefix('api')
+  app.setGlobalPrefix('api', { exclude: ['/api/auth/{*path}'] })
 
   app.enableShutdownHooks();
 
