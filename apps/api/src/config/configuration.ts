@@ -9,6 +9,11 @@ const configuration = () => {
 
         database: {
             url: env.DATABASE_URL
+        },
+
+        auth: {
+            url: env.BETTER_AUTH_URL,
+            secret: env.BETTER_AUTH_SECRET
         }
     }
 }
