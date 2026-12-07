@@ -5,6 +5,7 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import configuration, { AppConfig } from "../../config/configuration.js";
 import { getAuthenticatorName, passkey } from "@better-auth/passkey"
 import { expo } from "@better-auth/expo"
+import { v7 as uuidv7} from "uuid"
 
 const APP_ORIGIN = "aagaman://"
 
@@ -21,9 +22,15 @@ export const auth = betterAuth({
         provider: "postgresql",
     }),
 
+    advanced: {
+        database: {
+            generateId: () => uuidv7(),
+        },
+    },
+
     session: {
-        expiresIn: 60 * 60 * 24 * 7,
-        updateAge: 60 * 60 * 24
+        expiresIn: 60 * 60 * 24 * 90, 
+        updateAge: 60 * 60 * 24, 
     },
 
     socialProviders: {
