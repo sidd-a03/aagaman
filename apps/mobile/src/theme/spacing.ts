@@ -65,6 +65,13 @@ export const hitSlop = { top: 8, bottom: 8, left: 8, right: 8 } as const;
 
 /** Only sheets get a shadow (light mode). Dark mode separates by tone. */
 export const elevation = {
+  /** Floating cards that sit over content (toasts). */
+  float: {
+    shadowOpacity: 0.12,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 8,
+  },
   sheet: {
     shadowOpacity: 0.08,
     shadowRadius: 24,
