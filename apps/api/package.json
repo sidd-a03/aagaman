@@ -33,11 +33,13 @@
     "@nestjs/schedule": "^12.0.4",
     "@prisma/adapter-pg": "^7.10.1",
     "@repo/database": "workspace:*",
+    "@repo/validation": "workspace:*",
     "@simplewebauthn/server": "13.3.3",
     "@thallesp/nestjs-better-auth": "^2.8.0",
     "better-auth": "^1.7.29",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
+    "uuid": "^14.0.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {

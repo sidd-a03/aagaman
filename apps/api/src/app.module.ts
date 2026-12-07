@@ -8,8 +8,9 @@ import configuration from './config/configuration.js';
 import { PrismaModule } from './common/prisma/prisma.module.js';
 import { ScheduleModule } from '@nestjs/schedule';
 import { HealthModule } from './health/health.module.js';
+import { DevicesModule } from './devices/devices.module.js';
 import { APP_INTERCEPTOR } from '@nestjs/core';
-import { TransformInterceptor } from './common/transform.interceptor.js';
+import { TransformInterceptor } from './common/transform/transform.interceptor.js';
 import { validateEnv } from './config/env.js';
 
 @Module({
@@ -29,6 +30,8 @@ import { validateEnv } from './config/env.js';
     PrismaModule,
     
     HealthModule,
+
+    DevicesModule,
   ],
   controllers: [AppController],
   providers: [
