@@ -23,6 +23,7 @@ model User {
   sessions      Session[]
   accounts      Account[]
   passkeys      Passkey[]
+  members       Member[]
 
   @@unique([email])
   @@map("user")
@@ -93,4 +94,142 @@ model Passkey {
   @@index([userId])
   @@index([credentialID])
   @@map("passkey")
+}
+
+enum MemberStatus {
+  pending
+  approved
+  removed
+}
+
+enum DeviceStatus {
+  pending
+  approved
+  revoked
+}
+
+enum PresenceState {
+  HOME
+  NEARBY
+  AWAY
+}
+
+enum AvatarColor {
+  terracotta
+  marigold
+  sage
+  clay
+  plum
+  teal
+}
+
+model Household {
+  id           String          @id @default(uuid(7)) @db.Uuid
+  name         String
+  inviteCode   String          @unique
+  homeLat      Float?
+  homeLng      Float?
+  innerRadiusM Int             @default(150)
+  outerRadiusM Int             @default(500)
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  members      Member[]
+  devices      Device[]
+  arrivals     ArrivalEvent[]
+  shares       LocationShare[]
+
+  @@map("household")
+}
+
+model Member {
+  id          String         @id @default(uuid(7)) @db.Uuid
+  householdId String         @db.Uuid
+  household   Household      @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  userId      String         @db.Uuid
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  displayName String
+  phone       String?
+  avatarColor AvatarColor
+  isAdmin     Boolean        @default(false)
+  status      MemberStatus   @default(pending)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  devices     Device[]
+  arrivals    ArrivalEvent[] @relation("ArrivingMember")
+  responses   ArrivalEvent[] @relation("Responder")
+  share       LocationShare?
+
+  @@unique([householdId, userId])
+  @@index([userId])
+  @@map("member")
+}
+
+model Device {
+  id            String         @id @db.Uuid
+  memberId      String         @db.Uuid
+  member        Member         @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  householdId   String         @db.Uuid
+  household     Household      @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  model         String
+  expoPushToken String?
+  canAnnounce   Boolean        @default(false)
+  canReceive    Boolean        @default(true)
+  mutedUntil    DateTime?      @db.Timestamptz(3)
+  status        DeviceStatus   @default(pending)
+  lastSeenAt    DateTime?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  presence      Presence?
+  arrivals      ArrivalEvent[]
+
+  @@index([householdId])
+  @@index([memberId])
+  @@map("device")
+}
+
+model Presence {
+  deviceId      String        @id @db.Uuid
+  device        Device        @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  state         PresenceState @default(AWAY)
+  armed         Boolean       @default(false)
+  lastArrivalAt DateTime?
+  updatedAt     DateTime      @updatedAt
+
+  @@map("presence")
+}
+
+model ArrivalEvent {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  householdId String    @db.Uuid
+  household   Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  memberId    String    @db.Uuid
+  member      Member    @relation("ArrivingMember", fields: [memberId], references: [id], onDelete: Cascade)
+  deviceId    String    @db.Uuid
+  device      Device    @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  occurredAt  DateTime
+  someoneHome Boolean
+  responderId String?   @db.Uuid
+  responder   Member?   @relation("Responder", fields: [responderId], references: [id], onDelete: SetNull)
+  respondedAt DateTime?
+
+  @@index([householdId, occurredAt(sort: Desc)])
+  @@map("arrival_event")
+}
+
+model LocationShare {
+  memberId    String    @id @db.Uuid
+  member      Member    @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  householdId String    @db.Uuid
+  household   Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  lat         Float
+  lng         Float
+  accuracyM   Float?
+  startedAt   DateTime  @default(now())
+  expiresAt   DateTime?
+  untilHome   Boolean   @default(false)
+  updatedAt   DateTime  @updatedAt
+
+  @@index([householdId])
+  @@index([expiresAt])
+  @@map("location_share")
 }
