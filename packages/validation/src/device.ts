@@ -1,0 +1,28 @@
+import { z } from "zod";
+
+/** Expo push tokens look like `ExponentPushToken[xxxx]` (or `ExpoPushToken[xxxx]`). */
+export const expoPushTokenSchema = z
+  .string()
+  .trim()
+  .regex(/^Expo(nent)?PushToken\[[^\]]+\]$/, "not an Expo push token");
+
+
+export const deviceIdSchema = z.uuid();
+
+export const registerDeviceSchema = z.object({
+  deviceId: deviceIdSchema,
+  model: z.string().trim().min(1).max(80),
+  expoPushToken: expoPushTokenSchema.nullable(),
+});
+export type RegisterDeviceInput = z.infer<typeof registerDeviceSchema>;
+
+
+export const heartbeatSchema = z.object({
+  deviceId: deviceIdSchema,
+  expoPushToken: expoPushTokenSchema.nullable().optional(),
+});
+export type HeartbeatInput = z.infer<typeof heartbeatSchema>;
+
+export type HeartbeatResult =
+  | { registered: false }
+  | { registered: true; status: "pending" | "approved" | "revoked" };
