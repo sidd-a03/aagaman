@@ -6,26 +6,30 @@ import { Button } from "@/components/Button";
 import { PorchArc } from "@/components/Illustrations";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
+import { signInWithGoogle, signInWithPasskey } from "@/lib/auth";
 import { toast } from "@/lib/toast";
-import { useApp } from "@/store/app";
 import { makeStyles } from "@/theme";
 
 type Method = "google" | "passkey";
 
 export default function SignIn() {
   const s = useStyles();
-  const signInWithGoogle = useApp((st) => st.signInWithGoogle);
-  const signInWithPasskey = useApp((st) => st.signInWithPasskey);
   const [busy, setBusy] = useState<Method | null>(null);
 
   const run = async (method: Method) => {
     setBusy(method);
     try {
-      if (method === "google") await signInWithGoogle();
-      else {
-        const res = await signInWithPasskey();
-        if (!res.ok) toast.error("Couldn't sign in with a passkey. Try Google instead.");
+      const res = method === "google" ? await signInWithGoogle() : await signInWithPasskey();
+      
+      if (!res.ok && !res.cancelled) {
+        toast.error(
+          method === "google"
+            ? "Couldn't sign in with Google. Check your connection and try again."
+            : "No passkey found on this phone. Sign in with Google first, then add one in Settings.",
+        );
       }
+    } catch {
+      toast.error("Couldn't reach Aagaman. Check your connection and try again.");
     } finally {
       setBusy(null);
     }
