@@ -1,0 +1,108 @@
+import { z } from "zod";
+
+export const INVITE_CODE_LENGTH = 6;
+
+export const INVITE_CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+export const HOUSEHOLD_NAME_MAX = 40;
+
+export const householdNameSchema = z
+  .string()
+  .trim()
+  .min(1, "Give your home a name.")
+  .max(HOUSEHOLD_NAME_MAX, `Keep it under ${HOUSEHOLD_NAME_MAX} letters.`);
+
+export const inviteCodeSchema = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .regex(
+    new RegExp(`^[${INVITE_CODE_ALPHABET}]{${INVITE_CODE_LENGTH}}$`),
+    `Codes are ${INVITE_CODE_LENGTH} letters and numbers.`,
+  );
+
+export const createHouseholdSchema = z.object({ name: householdNameSchema });
+export type CreateHouseholdInput = z.infer<typeof createHouseholdSchema>;
+
+export const joinHouseholdSchema = z.object({ inviteCode: inviteCodeSchema });
+export type JoinHouseholdInput = z.infer<typeof joinHouseholdSchema>;
+
+
+export type AvatarColor = "terracotta" | "marigold" | "sage" | "clay" | "plum" | "teal";
+export type MemberStatus = "pending" | "approved" | "removed";
+export type DeviceStatus = "pending" | "approved" | "revoked";
+export type PresenceState = "HOME" | "NEARBY" | "AWAY";
+
+export type Household = {
+  id: string;
+  name: string;
+  inviteCode: string;
+  home: { lat: number; lng: number } | null;
+  innerRadiusM: number;
+  outerRadiusM: number;
+  createdAt: string;
+};
+
+export type Member = {
+  id: string;
+  userId: string;
+  displayName: string;
+  phone: string | null;
+  avatarColor: AvatarColor;
+  isAdmin: boolean;
+  status: MemberStatus;
+  createdAt: string;
+};
+
+export type Presence = {
+  state: PresenceState;
+  /** True once the phone has left the outer ring; an arrival needs it armed. */
+  armed: boolean;
+  lastArrivalAt: string | null;
+  updatedAt: string;
+};
+
+/** Push tokens never leave the server. */
+export type Device = {
+  id: string;
+  memberId: string;
+  model: string;
+  canAnnounce: boolean;
+  canReceive: boolean;
+  mutedUntil: string | null;
+  status: DeviceStatus;
+  lastSeenAt: string | null;
+  presence: Presence;
+};
+
+export type ArrivalEvent = {
+  id: string;
+  memberId: string;
+  deviceId: string;
+  occurredAt: string;
+  someoneHome: boolean;
+  responderId: string | null;
+  respondedAt: string | null;
+};
+
+export type LocationShare = {
+  memberId: string;
+  lat: number;
+  lng: number;
+  accuracyM: number | null;
+  startedAt: string;
+
+  expiresAt: string | null;
+  untilHome: boolean;
+  updatedAt: string;
+};
+
+export type HouseholdSnapshot = {
+  household: Household;
+  members: Member[];
+  devices: Device[];
+  arrivals: ArrivalEvent[];
+  shares: LocationShare[];
+};
+
+
+export type MyHousehold = { meId: string; snapshot: HouseholdSnapshot } | null;
