@@ -4,8 +4,9 @@ import { z } from "zod";
 export const expoPushTokenSchema = z
   .string()
   .trim()
+  // Length first: a token is ~40 chars; this stops megabyte "tokens" reaching the DB.
+  .max(200, { message: "push token too long", abort: true })
   .regex(/^Expo(nent)?PushToken\[[^\]]+\]$/, "not an Expo push token");
-
 
 export const deviceIdSchema = z.uuid();
 
