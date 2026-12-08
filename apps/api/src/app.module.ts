@@ -1,4 +1,4 @@
-import { Module, RawBody } from '@nestjs/common';
+import { Module } from '@nestjs/common';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { AuthModule } from '@thallesp/nestjs-better-auth';
@@ -9,9 +9,11 @@ import { PrismaModule } from './common/prisma/prisma.module.js';
 import { ScheduleModule } from '@nestjs/schedule';
 import { HealthModule } from './health/health.module.js';
 import { DevicesModule } from './devices/devices.module.js';
+import { HouseholdsModule } from './households/households.module.js';
 import { APP_INTERCEPTOR } from '@nestjs/core';
 import { TransformInterceptor } from './common/transform/transform.interceptor.js';
 import { validateEnv } from './config/env.js';
+import { RateLimitModule } from './common/throttler/rate-limit.module.js';
 
 @Module({
   imports: [
@@ -25,6 +27,8 @@ import { validateEnv } from './config/env.js';
       auth,
     }),
 
+    RateLimitModule,
+
     ScheduleModule.forRoot(),
     
     PrismaModule,
@@ -32,6 +36,8 @@ import { validateEnv } from './config/env.js';
     HealthModule,
 
     DevicesModule,
+
+    HouseholdsModule,
   ],
   controllers: [AppController],
   providers: [
