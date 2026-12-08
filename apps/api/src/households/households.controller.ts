@@ -1,11 +1,13 @@
-import { Body, Controller, Get, Post } from '@nestjs/common';
+import { Body, Controller, Get, Patch, Post } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { Session, type UserSession } from '@thallesp/nestjs-better-auth';
 import {
   createHouseholdSchema,
   joinHouseholdSchema,
+  setHomeSchema,
   type CreateHouseholdInput,
   type JoinHouseholdInput,
+  type SetHomeInput,
 } from '@repo/validation';
 import { ZodValidationPipe } from '../common/validator/zod-validation.pipe.js';
 import { HouseholdsService } from './households.service.js';
@@ -17,6 +19,14 @@ export class HouseholdsController {
   @Get('me')
   mine(@Session() session: UserSession) {
     return this.households.getMine(session.user.id);
+  }
+
+  @Patch('me')
+  setHome(
+    @Session() session: UserSession,
+    @Body(new ZodValidationPipe(setHomeSchema)) body: SetHomeInput,
+  ) {
+    return this.households.setHome(session.user.id, body);
   }
 
   @Post()

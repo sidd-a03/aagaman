@@ -1,5 +1,10 @@
 import { randomInt } from 'node:crypto';
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma, type AvatarColor, type Member } from '@repo/database';
 import {
   INVITE_CODE_ALPHABET,
@@ -8,6 +13,7 @@ import {
   type HouseholdSnapshot,
   type JoinHouseholdInput,
   type MyHousehold,
+  type SetHomeInput,
 } from '@repo/validation';
 import type { UserSession } from '@thallesp/nestjs-better-auth';
 import { PrismaService } from '../common/prisma/prisma.service.js';
@@ -99,6 +105,23 @@ export class HouseholdsService {
       update: { status: 'pending', isAdmin: false },
     });
     return this.getMine(user.id);
+  }
+
+
+  async setHome(userId: string, input: SetHomeInput): Promise<MyHousehold> {
+    const member = await this.currentMember(userId);
+    if (!member) throw new NotFoundException('Join or create a home first.');
+
+    if (!member.isAdmin || member.status !== 'approved') {
+      throw new ForbiddenException('Only an admin can move the home.');
+    }
+
+    await this.prisma.household.update({
+      where: { id: member.householdId },
+      data: { homeLat: input.home.lat, homeLng: input.home.lng },
+    });
+    // TODO: tell the household (Socket.IO) so phones re-register their geofences.
+    return this.getMine(userId);
   }
 
   /** The least-used colour among current members, so avatars stay distinct. */
