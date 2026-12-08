@@ -26,6 +26,15 @@ export type CreateHouseholdInput = z.infer<typeof createHouseholdSchema>;
 export const joinHouseholdSchema = z.object({ inviteCode: inviteCodeSchema });
 export type JoinHouseholdInput = z.infer<typeof joinHouseholdSchema>;
 
+export const latLngSchema = z.object({
+  lat: z.number().min(-90).max(90),
+  lng: z.number().min(-180).max(180),
+});
+
+
+export const setHomeSchema = z.object({ home: latLngSchema });
+export type SetHomeInput = z.infer<typeof setHomeSchema>;
+
 
 export type AvatarColor = "terracotta" | "marigold" | "sage" | "clay" | "plum" | "teal";
 export type MemberStatus = "pending" | "approved" | "removed";
