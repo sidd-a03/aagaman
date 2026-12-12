@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { latLngSchema, type LatLng } from "./geo.js";
 
 export const INVITE_CODE_LENGTH = 6;
 
@@ -26,12 +27,6 @@ export type CreateHouseholdInput = z.infer<typeof createHouseholdSchema>;
 export const joinHouseholdSchema = z.object({ inviteCode: inviteCodeSchema });
 export type JoinHouseholdInput = z.infer<typeof joinHouseholdSchema>;
 
-export const latLngSchema = z.object({
-  lat: z.number().min(-90).max(90),
-  lng: z.number().min(-180).max(180),
-});
-
-
 export const setHomeSchema = z.object({ home: latLngSchema });
 export type SetHomeInput = z.infer<typeof setHomeSchema>;
 
@@ -45,7 +40,7 @@ export type Household = {
   id: string;
   name: string;
   inviteCode: string;
-  home: { lat: number; lng: number } | null;
+  home: LatLng | null;
   innerRadiusM: number;
   outerRadiusM: number;
   createdAt: string;
