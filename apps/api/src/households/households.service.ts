@@ -1,5 +1,6 @@
 import { randomInt } from 'node:crypto';
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   Injectable,
@@ -13,6 +14,7 @@ import {
   type HouseholdSnapshot,
   type JoinHouseholdInput,
   type MyHousehold,
+  type RotateKeyInput,
   type SetHomeInput,
 } from '@repo/validation';
 import type { UserSession } from '@thallesp/nestjs-better-auth';
@@ -35,13 +37,34 @@ export class HouseholdsService {
     });
   }
 
-  async getMine(userId: string): Promise<MyHousehold> {
+  async getMine(userId: string, deviceId?: string): Promise<MyHousehold> {
     const member = await this.currentMember(userId);
     if (!member) return null;
-    return { 
-      meId: member.id, 
-      snapshot: await this.snapshot(member) 
+    const snapshot = await this.snapshot(member);
+    return {
+      meId: member.id,
+      snapshot,
+      myWrappedKey: await this.wrappedKeyFor(member, deviceId, snapshot.household.keyVersion),
     };
+  }
+
+  private async wrappedKeyFor(member: Member, deviceId: string | undefined, keyVersion: number) {
+    if (!deviceId || member.status !== 'approved' || keyVersion < 1) return null;
+
+    const key = await this.prisma.deviceKey.findFirst({
+      where: { 
+        deviceId, 
+        keyVersion, 
+        device: { 
+          memberId: member.id, 
+          status: { 
+            not: 'revoked' 
+          } 
+        } 
+      },
+      select: { wrappedKey: true },
+    });
+    return key?.wrappedKey ?? null;
   }
 
   async create(user: SessionUser, input: CreateHouseholdInput): Promise<MyHousehold> {
@@ -109,19 +132,91 @@ export class HouseholdsService {
 
 
   async setHome(userId: string, input: SetHomeInput): Promise<MyHousehold> {
-    const member = await this.currentMember(userId);
-    if (!member) throw new NotFoundException('Join or create a home first.');
+    const member = await this.requireAdmin(userId, 'Only an admin can move the home.');
 
-    if (!member.isAdmin || member.status !== 'approved') {
-      throw new ForbiddenException('Only an admin can move the home.');
-    }
-
-    await this.prisma.household.update({
-      where: { id: member.householdId },
-      data: { homeLat: input.home.lat, homeLng: input.home.lng },
+    const { count } = await this.prisma.household.updateMany({
+      where: { id: member.householdId, keyVersion: input.keyVersion },
+      data: { homeEnc: input.homeEnc },
     });
+
+    if (count === 0) throw staleKey();
     // TODO: tell the household (Socket.IO) so phones re-register their geofences.
     return this.getMine(userId);
+  }
+
+  /*
+   * TODO: protect "set up again" with adminProof (plan: Admin security).
+   */
+  async rotateKey(userId: string, input: RotateKeyInput): Promise<MyHousehold> {
+    const member = await this.requireAdmin(userId, 'Only an admin can change the home key.');
+
+    const { householdId } = member;
+
+    const household = await this.prisma.household.findUniqueOrThrow({
+      where: { id: householdId },
+      select: { keyVersion: true },
+    });
+
+    if (input.newKeyVersion !== household.keyVersion + 1) throw staleKey();
+
+    const grantIds = input.grants.map((g) => g.deviceId);
+
+    if (new Set(grantIds).size !== grantIds.length) {
+      throw new BadRequestException('Each device can only get one copy of the key.');
+    }
+
+    if (!grantIds.includes(input.fromDeviceId)) {
+      throw new BadRequestException('Include this phone in the grants, or it would lose the home.');
+    }
+
+
+    const targets = await this.prisma.device.findMany({
+      where: {
+        id: { in: grantIds },
+        householdId,
+        status: { not: 'revoked' },
+        publicKey: { not: null },
+        member: { status: 'approved' },
+      },
+      select: { id: true, memberId: true },
+    });
+
+    if (targets.length !== grantIds.length) {
+      throw new BadRequestException('Some of those devices can no longer receive the home key.');
+    }
+
+    if (targets.find((d) => d.id === input.fromDeviceId)?.memberId !== member.id) {
+      throw new ForbiddenException('That device is not yours.');
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.household.updateMany({
+        where: { id: householdId, keyVersion: household.keyVersion },
+        data: { keyVersion: input.newKeyVersion, homeEnc: input.homeEnc },
+      });
+
+      if (count === 0) throw staleKey();
+
+      await tx.deviceKey.deleteMany({ where: { device: { householdId } } });
+
+      await tx.deviceKey.createMany({
+        data: input.grants.map((g) => ({
+          deviceId: g.deviceId,
+          keyVersion: input.newKeyVersion,
+          wrappedKey: g.wrappedKey,
+          grantedByDeviceId: input.fromDeviceId,
+        })),
+      });
+    });
+    // TODO: tell the household (Socket.IO) so phones fetch their new key.
+    return this.getMine(userId, input.fromDeviceId);
+  }
+
+  private async requireAdmin(userId: string, forbidden: string): Promise<Member> {
+    const member = await this.currentMember(userId);
+    if (!member) throw new NotFoundException('Join or create a home first.');
+    if (!member.isAdmin || member.status !== 'approved') throw new ForbiddenException(forbidden);
+    return member;
   }
 
   /** The least-used colour among current members, so avatars stay distinct. */
@@ -178,10 +273,8 @@ export class HouseholdsService {
         id: household.id,
         name: household.name,
         inviteCode: pending ? '' : household.inviteCode,
-        home:
-          household.homeLat != null && household.homeLng != null
-            ? { lat: household.homeLat, lng: household.homeLng }
-            : null,
+        homeEnc: pending ? null : household.homeEnc,
+        keyVersion: household.keyVersion,
         innerRadiusM: household.innerRadiusM,
         outerRadiusM: household.outerRadiusM,
         createdAt: household.createdAt.toISOString(),
@@ -205,6 +298,7 @@ export class HouseholdsService {
         mutedUntil: d.mutedUntil?.toISOString() ?? null,
         status: d.status,
         lastSeenAt: d.lastSeenAt?.toISOString() ?? null,
+        publicKey: d.publicKey,
         presence: {
           state: d.presence?.state ?? 'AWAY',
           armed: d.presence?.armed ?? false,
@@ -233,6 +327,10 @@ export class HouseholdsService {
       })),
     };
   }
+}
+
+function staleKey() {
+  return new ConflictException('The home key changed on another phone. Pull to refresh and try again.');
 }
 
 function generateInviteCode(): string {
