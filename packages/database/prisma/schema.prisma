@@ -127,8 +127,8 @@ model Household {
   id           String          @id @default(uuid(7)) @db.Uuid
   name         String
   inviteCode   String          @unique
-  homeLat      Float?
-  homeLng      Float?
+  homeEnc      String?
+  keyVersion   Int             @default(0)
   innerRadiusM Int             @default(150)
   outerRadiusM Int             @default(500)
   createdAt    DateTime        @default(now())
@@ -172,6 +172,7 @@ model Device {
   household     Household      @relation(fields: [householdId], references: [id], onDelete: Cascade)
   model         String
   expoPushToken String?
+  publicKey     String?
   canAnnounce   Boolean        @default(false)
   canReceive    Boolean        @default(true)
   mutedUntil    DateTime?      @db.Timestamptz(3)
@@ -181,10 +182,25 @@ model Device {
   updatedAt     DateTime       @updatedAt
   presence      Presence?
   arrivals      ArrivalEvent[]
+  keys          DeviceKey[]    @relation("KeyHolder")
+  keysGranted   DeviceKey[]    @relation("KeyGranter")
 
   @@index([householdId])
   @@index([memberId])
   @@map("device")
+}
+
+model DeviceKey {
+  deviceId          String   @db.Uuid
+  device            Device   @relation("KeyHolder", fields: [deviceId], references: [id], onDelete: Cascade)
+  keyVersion        Int
+  wrappedKey        String
+  grantedByDeviceId String?  @db.Uuid
+  grantedBy         Device?  @relation("KeyGranter", fields: [grantedByDeviceId], references: [id], onDelete: SetNull)
+  createdAt         DateTime @default(now())
+
+  @@id([deviceId, keyVersion])
+  @@map("device_key")
 }
 
 model Presence {
