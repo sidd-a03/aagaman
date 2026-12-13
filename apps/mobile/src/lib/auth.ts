@@ -1,6 +1,8 @@
 import * as SecureStore from "expo-secure-store";
 
+import { useHousehold } from "@/hooks/useHousehold";
 import { householdPhase, type Phase } from "@/lib/domain/phase";
+import { queryClient } from "@/lib/query";
 import { useApp } from "@/store/app";
 
 import { authClient } from "./auth-client";
@@ -29,11 +31,11 @@ const hadStoredCookie = (() => {
 export function usePhase(): Phase | null {
   const { data, isPending } = authClient.useSession();
   const permissionsDone = useApp((s) => s.permissionsDone);
-  // TODO: household + meId from useHousehold() (GET /households/me). Until the
-  // households API exists, every signed-in user lands on the household screen.
-  const household = null;
-  const meId = null;
-  if (data) return householdPhase(household, meId, permissionsDone);
+  const mine = useHousehold();
+  if (data) {
+    if (mine.isPending) return null;
+    return householdPhase(mine.data?.snapshot ?? null, mine.data?.meId ?? null, permissionsDone);
+  }
   if (isPending && hadStoredCookie) return null;
   return "signedOut";
 }
@@ -60,5 +62,6 @@ export async function signInWithPasskey(): Promise<AuthResult> {
 export async function signOut() {
   await stopHeartbeat().catch(() => {});
   await authClient.signOut();
+  queryClient.clear();
   useApp.getState().resetLocal();
 }
