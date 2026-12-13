@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { devicePublicKeySchema } from "./e2e.js";
+
 /** Expo push tokens look like `ExponentPushToken[xxxx]` (or `ExpoPushToken[xxxx]`). */
 export const expoPushTokenSchema = z
   .string()
@@ -14,6 +16,7 @@ export const registerDeviceSchema = z.object({
   deviceId: deviceIdSchema,
   model: z.string().trim().min(1).max(80),
   expoPushToken: expoPushTokenSchema.nullable(),
+  publicKey: devicePublicKeySchema,
 });
 export type RegisterDeviceInput = z.infer<typeof registerDeviceSchema>;
 
