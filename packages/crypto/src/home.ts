@@ -1,5 +1,5 @@
 import { gcm } from "@noble/ciphers/aes.js";
-import { randomBytes, utf8ToBytes } from "@noble/ciphers/utils.js";
+import { bytesToUtf8, randomBytes, utf8ToBytes } from "@noble/ciphers/utils.js";
 import { latLngSchema, type LatLng } from "@repo/validation";
 
 import { decode, encode, FORMAT_VERSION, requireLength, splitEnvelope } from "./codec.js";
@@ -49,7 +49,7 @@ export function decryptHome(homeEnc: string, householdKey: Uint8Array, context: 
 
   let parsed: unknown;
   try {
-    parsed = JSON.parse(new TextDecoder().decode(plaintext));
+    parsed = JSON.parse(bytesToUtf8(plaintext));
   } catch {
     throw new CryptoError("invalid-input", "decrypted home is not JSON");
   }
