@@ -106,6 +106,17 @@ function useSettledTracking() {
   return tracks;
 }
 
+/** The house badge. A plain view, so the zone editor can pin it over the map's centre. */
+export function HomePin() {
+  const t = useTheme();
+  const s = useStyles();
+  return (
+    <View style={s.home}>
+      <House size={t.size.iconSmall} color={t.colors.onAccent} weight="fill" />
+    </View>
+  );
+}
+
 export function HomeMarker({
   at,
   draggable,
@@ -115,8 +126,6 @@ export function HomeMarker({
   draggable?: boolean;
   onDragEnd?: (p: LatLng) => void;
 }) {
-  const t = useTheme();
-  const s = useStyles();
   const tracks = useSettledTracking();
   return (
     <Marker
@@ -127,9 +136,7 @@ export function HomeMarker({
       onDragEnd={(e) => onDragEnd?.({ lat: e.nativeEvent.coordinate.latitude, lng: e.nativeEvent.coordinate.longitude })}
       accessibilityLabel="Home"
     >
-      <View style={s.home}>
-        <House size={t.size.iconSmall} color={t.colors.onAccent} weight="fill" />
-      </View>
+      <HomePin />
     </Marker>
   );
 }
