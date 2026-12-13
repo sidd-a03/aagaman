@@ -244,6 +244,7 @@ export class HouseholdsService {
               ? { OR: [{ id: me.id }, { isAdmin: true, status: 'approved' }] }
               : { status: { not: 'removed' } },
             orderBy: { createdAt: 'asc' },
+            include: { user: { select: { image: true } } },
           },
         },
       }),
@@ -283,6 +284,7 @@ export class HouseholdsService {
         id: m.id,
         userId: m.userId,
         displayName: m.displayName,
+        image: m.user.image,
         phone: pending ? null : m.phone,
         avatarColor: m.avatarColor,
         isAdmin: m.isAdmin,
