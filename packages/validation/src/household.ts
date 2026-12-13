@@ -58,6 +58,7 @@ export type Member = {
   id: string;
   userId: string;
   displayName: string;
+  image: string | null;
   phone: string | null;
   avatarColor: AvatarColor;
   isAdmin: boolean;
