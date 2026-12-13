@@ -32,6 +32,7 @@ export class DevicesService {
         householdId: member.householdId,
         model: input.model,
         expoPushToken: input.expoPushToken,
+        publicKey: input.publicKey,
         status: member.isAdmin ? 'approved' : 'pending',
         lastSeenAt: now,
         presence: { create: {} },
@@ -41,6 +42,8 @@ export class DevicesService {
         householdId: member.householdId,
         model: input.model,
         expoPushToken: input.expoPushToken,
+        publicKey: input.publicKey,
+        ...(existing?.publicKey && existing.publicKey !== input.publicKey ? { keys: { deleteMany: {} } } : {}),
         lastSeenAt: now,
       },
     });
