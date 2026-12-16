@@ -3,6 +3,7 @@ import { AppModule } from './app.module.js';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { ConfigService } from '@nestjs/config';
 import { AppConfig } from './config/configuration.js';
+import { RedisIoAdapter } from './common/redis/redis-io.adapter.js';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
@@ -20,6 +21,14 @@ async function bootstrap() {
   const config = app.get<ConfigService<AppConfig, true>>(ConfigService);
 
   const PORT = config.getOrThrow('port', { infer: true })
+
+  const redisUrl = config.get('redis.url', { infer: true });
+  
+  if (redisUrl) {
+    const ws = new RedisIoAdapter(app);
+    await ws.connectToRedis(redisUrl);
+    app.useWebSocketAdapter(ws);
+  }
 
   app.setGlobalPrefix('api', { exclude: ['/api/auth/{*path}'] })
 
