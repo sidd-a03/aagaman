@@ -29,6 +29,10 @@ const configuration = () => {
             }
         },
 
+        redis: {
+            url: env.REDIS_URL
+        },
+
         keepAlive: {
             url: env.KEEP_ALIVE_URL
         }

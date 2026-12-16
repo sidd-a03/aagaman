@@ -13,6 +13,11 @@ export const envSchema = z.object({
     BETTER_AUTH_URL: z.url(),
     BETTER_AUTH_SECRET: z.string().min(32, 'must be at least 32 characters'),
 
+    REDIS_URL: z.preprocess(
+        (val) => (typeof val === 'string' && val.trim() === '' ? undefined : val),
+        z.url({ protocol: /^rediss?$/, error: 'must be a redis:// or rediss:// URL' }).optional(),
+    ),
+
     KEEP_ALIVE_URL: z.preprocess((val) => (typeof val === 'string' && val.trim() === '' ? undefined : val), z.url().optional()),
 
     GOOGLE_WEB_CLIENT_ID: required,
