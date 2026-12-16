@@ -10,6 +10,7 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { HealthModule } from './health/health.module.js';
 import { DevicesModule } from './devices/devices.module.js';
 import { HouseholdsModule } from './households/households.module.js';
+import { LocationModule } from './location/location.module.js';
 import { APP_INTERCEPTOR } from '@nestjs/core';
 import { TransformInterceptor } from './common/transform/transform.interceptor.js';
 import { validateEnv } from './config/env.js';
@@ -38,6 +39,8 @@ import { RateLimitModule } from './common/throttler/rate-limit.module.js';
     DevicesModule,
 
     HouseholdsModule,
+
+    LocationModule,
   ],
   controllers: [AppController],
   providers: [
