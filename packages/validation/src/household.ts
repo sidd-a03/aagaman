@@ -101,9 +101,10 @@ export type ArrivalEvent = {
 
 export type LocationShare = {
   memberId: string;
-  lat: number;
-  lng: number;
-  accuracyM: number | null;
+  /** E2E ciphertext of the fix (see `locationEncSchema`); phones decrypt it with K. */
+  locationEnc: string;
+  /** Version of K that `locationEnc` uses. */
+  keyVersion: number;
   startedAt: string;
 
   expiresAt: string | null;
