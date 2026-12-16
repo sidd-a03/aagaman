@@ -18,6 +18,20 @@ services:
       retries: 5
       start_period: 30s
 
+  redis:
+    image: redis:8-alpine
+    ports:
+      - "6379:6379"
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    restart: on-failure
+    container_name: aagaman_redis
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
 volumes:
   aagaman_volume:
     name: aagaman_volume
