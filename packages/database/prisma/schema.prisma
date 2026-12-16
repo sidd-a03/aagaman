@@ -237,9 +237,8 @@ model LocationShare {
   member      Member    @relation(fields: [memberId], references: [id], onDelete: Cascade)
   householdId String    @db.Uuid
   household   Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
-  lat         Float
-  lng         Float
-  accuracyM   Float?
+  locationEnc String
+  keyVersion  Int
   startedAt   DateTime  @default(now())
   expiresAt   DateTime?
   untilHome   Boolean   @default(false)
