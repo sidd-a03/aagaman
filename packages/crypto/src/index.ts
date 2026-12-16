@@ -1,5 +1,5 @@
 /**
- * End-to-end encryption of the household home. Runs on phones only: the server
+ * End-to-end encryption of the household home and live location shares. Runs on phones only: the server
  * stores what these functions produce and can open none of it.
  * Spec and diagrams: plan/CLAUDE_CODE_PROMPT.md ("Home location: end-to-end
  * encrypted") and plan/E2E_HOME_FLOWS.md.
@@ -10,6 +10,7 @@
 
 export { CryptoError, type CryptoErrorReason } from "./errors.js";
 export { decryptHome, encryptHome, type Home, type HomeContext } from "./home.js";
+export { decryptLocation, encryptLocation, type LocationContext, type SharedLocation } from "./location.js";
 export {
   decodeHouseholdKey,
   decodePrivateKey,
